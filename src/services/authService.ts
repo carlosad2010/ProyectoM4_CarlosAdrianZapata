@@ -36,12 +36,19 @@ const AUTH_MESSAGES: Record<string, string> = {
   "auth/wrong-password": "Correo o contraseña incorrectos.",
   "auth/too-many-requests": "Demasiados intentos. Espera un momento y vuelve a intentar.",
   "auth/popup-closed-by-user": "Cerraste la ventana de Google antes de terminar.",
+  "auth/popup-blocked": "El navegador bloqueó la ventana de Google. Permite las ventanas emergentes.",
+  "auth/operation-not-allowed": "Este método de acceso no está habilitado en Firebase.",
+  "auth/unauthorized-domain": "Este dominio no está autorizado en Firebase.",
+  "auth/password-does-not-meet-requirements": "La contraseña no cumple los requisitos de seguridad.",
   "auth/network-request-failed": "No hay conexión. Revisa tu internet.",
 };
 
 export function getAuthErrorMessage(error: unknown): string {
   if (error instanceof FirebaseError) {
-    return AUTH_MESSAGES[error.code] ?? "Ocurrió un error al autenticar. Intenta de nuevo.";
+    const message = AUTH_MESSAGES[error.code];
+    if (message) return message;
+    console.error("Error de Firebase Auth sin traducir:", error.code); // solo el código, sin datos del usuario
+    return "Ocurrió un error al autenticar. Intenta de nuevo.";
   }
   return "Ocurrió un error inesperado.";
 }
