@@ -38,4 +38,12 @@ describe('LoginPage', () => {
     await submit('ana@example.com', 'secreta1')
     expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.')
   })
+
+  it('quita el error de un campo cuando el usuario lo corrige', async () => {
+    await submit('no-es-correo', '123')
+    await userEvent.type(screen.getByLabelText('Contraseña'), '456789')
+
+    expect(screen.queryByText(/al menos 6 caracteres/)).not.toBeInTheDocument()
+    expect(screen.getByText('Escribe un correo válido.')).toBeInTheDocument()
+  })
 })

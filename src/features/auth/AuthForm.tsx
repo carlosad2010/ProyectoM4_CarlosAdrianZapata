@@ -33,6 +33,12 @@ export function AuthForm({ title, submitLabel, passwordAutoComplete, onSubmit, f
     }
   }
 
+  // Al corregir un campo se borra su error; se vuelve a validar al enviar
+  const setField = (field: keyof AuthFormValues, value: string) => {
+    setValues({ ...values, [field]: value })
+    setErrors({ ...errors, [field]: undefined })
+  }
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const found = validateAuth(values)
@@ -49,12 +55,12 @@ export function AuthForm({ title, submitLabel, passwordAutoComplete, onSubmit, f
         {authError && <Alert kind="error">{authError}</Alert>}
         <Input
           label="Correo" type="email" autoComplete="email" value={values.email} error={errors.email}
-          onChange={(e) => setValues({ ...values, email: e.target.value })}
+          onChange={(e) => setField('email', e.target.value)}
         />
         <Input
           label="Contraseña" type="password" autoComplete={passwordAutoComplete}
           value={values.password} error={errors.password}
-          onChange={(e) => setValues({ ...values, password: e.target.value })}
+          onChange={(e) => setField('password', e.target.value)}
         />
         <Button type="submit" loading={submitting}>{submitLabel}</Button>
         <Button variant="secondary" disabled={submitting} onClick={() => void run(loginWithGoogle)}>
