@@ -1,7 +1,7 @@
 // @vitest-environment node
 // tests/sendEmail.test.ts
 // Prueba la Vercel Function sin llamar a AWS: el SDK de SES está simulado (mock).
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { sendMock } = vi.hoisted(() => ({ sendMock: vi.fn() }));
 vi.mock("@aws-sdk/client-ses", () => ({
@@ -40,41 +40,76 @@ describe("buildSummary", () => {
 });
 
 describe("POST /api/send-email", () => {
+  const fetchMock = vi.fn(); // simula la respuesta de Firebase al verificar el token
+  const firebaseReplies = (status: number, body: unknown) =>
+    fetchMock.mockResolvedValue({ ok: status === 200, status, json: async () => body });
+
+  async function post(body: unknown, headers: Record<string, string> = { authorization: "Bearer token-1" }) {
+    const res = mockRes();
+    await handler({ method: "POST", headers, body } as any, res);
+    return res;
+  }
+
   beforeEach(() => {
     sendMock.mockReset();
-    process.env.AWS_REGION = "us-east-1";
-    process.env.SES_FROM_EMAIL = "remitente@example.com";
+    fetchMock.mockReset();
+    firebaseReplies(200, { users: [{ email: "ana@example.com" }] });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("AWS_REGION", "us-east-1");
+    vi.stubEnv("SES_FROM_EMAIL", "remitente@example.com");
+    vi.stubEnv("VITE_FIREBASE_API_KEY", "clave-de-prueba");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("rechaza métodos distintos de POST con 405", async () => {
     const res = mockRes();
-    await handler({ method: "GET" } as any, res);
+    await handler({ method: "GET", headers: {} } as any, res);
     expect(res.statusCode).toBe(405);
   });
 
+  it("rechaza con 401 si no hay token, sin consultar a Firebase", async () => {
+    const res = await post({ tasks: [] }, {});
+    expect(res.statusCode).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["INVALID_ID_TOKEN", "TOKEN_EXPIRED"])("rechaza con 401 si Firebase responde %s", async (message) => {
+    firebaseReplies(400, { error: { message } });
+    const res = await post({ tasks: [] });
+    expect(res.statusCode).toBe(401);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it("devuelve 500 si no se puede consultar a Firebase", async () => {
+    fetchMock.mockRejectedValue(new Error("sin red"));
+    const res = await post({ tasks: [] });
+    expect(res.statusCode).toBe(500);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
   it("rechaza un body inválido con 400", async () => {
-    const res = mockRes();
-    await handler({ method: "POST", body: { to: "no-es-correo", tasks: [] } } as any, res);
+    const res = await post({ tasks: [{ title: 1 }] });
     expect(res.statusCode).toBe(400);
     expect(sendMock).not.toHaveBeenCalled();
   });
 
-  it("envía el correo y devuelve el messageId", async () => {
+  it("envía al correo del token e ignora un \"to\" en el body", async () => {
     sendMock.mockResolvedValue({ MessageId: "abc-123" });
-    const res = mockRes();
-    await handler(
-      { method: "POST", body: { to: "a@b.co", tasks: [{ title: "A", completed: true }] } } as any,
-      res
-    );
+    const res = await post({ to: "victima@example.com", tasks: [{ title: "A", completed: true }] });
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ ok: true, messageId: "abc-123" });
+    expect(sendMock.mock.calls[0][0].input.Destination.ToAddresses).toEqual(["ana@example.com"]);
   });
 
   it("devuelve 500 si SES falla, sin exponer detalles", async () => {
     sendMock.mockRejectedValue(Object.assign(new Error("Email address is not verified"), { name: "MessageRejected" }));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = mockRes();
-    await handler({ method: "POST", body: { to: "a@b.co", tasks: [] } } as any, res);
+    const res = await post({ tasks: [] });
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ ok: false, error: "MessageRejected" });
   });

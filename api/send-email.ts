@@ -1,8 +1,10 @@
 // api/send-email.ts
 // Vercel Function: recibe las tareas del usuario y envía un resumen con AWS SES.
+// El destinatario sale del token de sesión, nunca del body: nadie puede enviar a correos ajenos.
 // Las credenciales de AWS solo existen aquí (servidor). Nunca llevan prefijo VITE_.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import { getEmailFromToken } from "./_verifyUser.js";
 
 interface TaskSummaryItem {
   title: string;
@@ -10,7 +12,6 @@ interface TaskSummaryItem {
 }
 
 interface SendEmailBody {
-  to: string;
   tasks: TaskSummaryItem[];
 }
 
@@ -22,13 +23,11 @@ const ses = new SESClient({
   },
 });
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_TASKS = 200;
 
 function isValidBody(body: unknown): body is SendEmailBody {
   if (typeof body !== "object" || body === null) return false;
   const b = body as Record<string, unknown>;
-  if (typeof b.to !== "string" || !EMAIL_RE.test(b.to)) return false;
   if (!Array.isArray(b.tasks) || b.tasks.length > MAX_TASKS) return false;
   return b.tasks.every(
     (t) =>
@@ -63,8 +62,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: "Method Not Allowed" });
   }
 
+  let to: string | null;
+  try {
+    to = await getEmailFromToken(req.headers.authorization);
+  } catch (err: unknown) {
+    console.error("Error al verificar la sesión:", err instanceof Error ? err.message : err);
+    return res.status(500).json({ ok: false, error: "No se pudo verificar la sesión" });
+  }
+  if (!to) {
+    return res.status(401).json({ ok: false, error: "Sesión inválida o vencida" });
+  }
+
   if (!isValidBody(req.body)) {
-    return res.status(400).json({ ok: false, error: "Body inválido: se espera { to, tasks[] }" });
+    return res.status(400).json({ ok: false, error: "Body inválido: se espera { tasks[] }" });
   }
 
   const from = process.env.SES_FROM_EMAIL;
@@ -73,7 +83,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ ok: false, error: "Servidor mal configurado" });
   }
 
-  const { to, tasks } = req.body;
+  const { tasks } = req.body;
 
   try {
     const result = await ses.send(

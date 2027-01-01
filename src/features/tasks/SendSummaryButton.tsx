@@ -13,7 +13,7 @@ export function SendSummaryButton({ email, tasks }: { email: string; tasks: Task
   const handleClick = async () => {
     setStatus('loading')
     try {
-      await sendTasksSummary(email, tasks)
+      await sendTasksSummary(tasks)
       setStatus('success')
     } catch {
       setStatus('error')
