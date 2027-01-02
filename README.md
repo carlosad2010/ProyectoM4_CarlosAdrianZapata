@@ -97,6 +97,10 @@ El archivo [firestore.rules](firestore.rules) hace que:
 - se validen tipos y longitudes de título y descripción;
 - cualquier otra colección quede cerrada.
 
+Reglas publicadas en la consola de Firebase:
+
+![Reglas de Firestore publicadas](docs/firestore-rules.png)
+
 ## Flujo de envío de correos
 
 ```mermaid
