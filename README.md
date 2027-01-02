@@ -81,7 +81,7 @@ Se definen en `.env` (local, ignorado por Git) y en Vercel.
 | `VITE_FIREBASE_STORAGE_BUCKET` | Navegador | Bucket del proyecto |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Navegador | ID de remitente |
 | `VITE_FIREBASE_APP_ID` | Navegador | ID de la app web |
-| `AWS_REGION` | Función | Región de SES (`us-east-1`) |
+| `AWS_REGION` | Función | Región donde está verificada la identidad de SES (por ejemplo, `us-east-2`) |
 | `AWS_ACCESS_KEY_ID` | Función | Clave del usuario IAM |
 | `AWS_SECRET_ACCESS_KEY` | Función | Secreto del usuario IAM |
 | `SES_FROM_EMAIL` | Función | Remitente verificado en SES |
