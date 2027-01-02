@@ -124,6 +124,8 @@ sequenceDiagram
 
 Con SES en modo *sandbox*, solo se puede enviar a direcciones verificadas.
 
+**El correo puede llegar a spam.** El remitente es una dirección de Gmail enviada desde los servidores de Amazon, por lo que el destinatario no puede autenticarla con el dominio del remitente. Marcarlo como "no es spam" sirve para la demo; la solución es verificar un dominio propio en SES y configurar DKIM, SPF y DMARC.
+
 ## Tests
 
 ```bash
@@ -157,6 +159,7 @@ Trabajé con Claude Code como asistente. Yo creé y configuré Firebase, GitHub 
 
 ## Mejoras futuras
 
+- Enviar desde un dominio propio para que el correo no llegue a spam.
 - Verificar el correo al registrarse, antes de permitir el envío de resúmenes.
 - Limitar la cantidad de envíos por usuario.
 - Filtro por estado, fecha de vencimiento y prioridad.
