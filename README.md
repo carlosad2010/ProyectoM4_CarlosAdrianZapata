@@ -9,6 +9,7 @@ Proyecto Integrador 4 de Henry (Full-Stack Developer Training). Aplicación web 
 - Registro e inicio de sesión con correo y contraseña o con Google; cierre de sesión.
 - Rutas privadas y sesión persistente al recargar.
 - Crear, listar, editar, completar y eliminar tareas, actualizadas en tiempo real.
+- Filtro de tareas: todas, pendientes y completadas.
 - Cada usuario solo accede a sus propias tareas.
 - Envío por correo de un resumen con AWS SES.
 - Estados de carga, vacío, error y éxito. Diseño mobile first.
@@ -166,5 +167,5 @@ Trabajé con Claude Code como asistente. Yo creé y configuré Firebase, GitHub 
 - Enviar desde un dominio propio para que el correo no llegue a spam.
 - Verificar el correo al registrarse, antes de permitir el envío de resúmenes.
 - Limitar la cantidad de envíos por usuario.
-- Filtro por estado, fecha de vencimiento y prioridad.
+- Fecha de vencimiento y prioridad.
 - Dividir el bundle para reducir la carga inicial.
